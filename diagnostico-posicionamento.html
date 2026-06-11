@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Diagnóstico de Posicionamento</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+    min-height: 100vh;
+    color: #f1f5f9;
+    padding: 24px;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+  }
+  .container {
+    width: 100%;
+    max-width: 720px;
+    background: #1e293b;
+    border-radius: 16px;
+    padding: 40px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+    border: 1px solid #334155;
+  }
+  h1 {
+    font-size: 28px;
+    margin-bottom: 8px;
+    background: linear-gradient(135deg, #60a5fa, #a78bfa);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .subtitle { color: #94a3b8; margin-bottom: 32px; font-size: 15px; }
+  .progress-bar {
+    height: 6px;
+    background: #334155;
+    border-radius: 3px;
+    margin-bottom: 32px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #60a5fa, #a78bfa);
+    width: 0%;
+    transition: width 0.4s ease;
+  }
+  .question {
+    display: none;
+    animation: fadeIn 0.4s ease;
+  }
+  .question.active { display: block; }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .question-number {
+    color: #60a5fa;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    margin-bottom: 8px;
+  }
+  .question-text {
+    font-size: 20px;
+    font-weight: 600;
+    margin-bottom: 24px;
+    line-height: 1.4;
+  }
+  .options { display: flex; flex-direction: column; gap: 12px; }
+  .option {
+    background: #0f172a;
+    border: 2px solid #334155;
+    padding: 16px 20px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    color: #e2e8f0;
+    text-align: left;
+    font-size: 15px;
+    font-family: inherit;
+    line-height: 1.5;
+  }
+  .option:hover {
+    border-color: #60a5fa;
+    background: #1e293b;
+    transform: translateX(4px);
+  }
+  .option.selected {
+    border-color: #60a5fa;
+    background: rgba(96, 165, 250, 0.1);
+  }
+  .nav {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 32px;
+    gap: 12px;
+  }
+  .btn {
+    padding: 12px 24px;
+    border-radius: 8px;
+    border: none;
+    font-weight: 600;
+    cursor: pointer;
+    font-size: 15px;
+    font-family: inherit;
+    transition: all 0.2s;
+  }
+  .btn-prev {
+    background: #334155;
+    color: #f1f5f9;
+  }
+  .btn-prev:hover:not(:disabled) { background: #475569; }
+  .btn-prev:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-next {
+    background: linear-gradient(135deg, #60a5fa, #a78bfa);
+    color: white;
+    margin-left: auto;
+  }
+  .btn-next:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(96, 165, 250, 0.3); }
+  .btn-next:disabled { opacity: 0.4; cursor: not-allowed; }
+  .result {
+    display: none;
+    text-align: center;
+    padding: 20px 0;
+  }
+  .result.active { display: block; animation: fadeIn 0.6s ease; }
+  .result-icon { font-size: 64px; margin-bottom: 16px; }
+  .result-title { font-size: 28px; font-weight: 700; margin-bottom: 12px; }
+  .result-score {
+    display: inline-block;
+    background: #0f172a;
+    padding: 8px 20px;
+    border-radius: 999px;
+    color: #94a3b8;
+    font-size: 14px;
+    margin-bottom: 20px;
+    border: 1px solid #334155;
+  }
+  .result-text {
+    color: #cbd5e1;
+    line-height: 1.6;
+    font-size: 16px;
+    max-width: 500px;
+    margin: 0 auto 32px;
+  }
+  .btn-restart {
+    background: #334155;
+    color: #f1f5f9;
+    padding: 12px 32px;
+  }
+  .btn-restart:hover { background: #475569; }
+  @media (max-width: 600px) {
+    .container { padding: 24px; }
+    h1 { font-size: 22px; }
+    .question-text { font-size: 17px; }
+  }
+</style>
+</head>
+<body>
+  <div class="container">
+    <h1>Diagnóstico de Posicionamento</h1>
+    <p class="subtitle">Descubra em 2 minutos o estágio do seu posicionamento digital.</p>
+
+    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+
+    <div id="quiz"></div>
+
+    <div class="nav" id="nav">
+      <button class="btn btn-prev" id="btnPrev" onclick="prev()">← Voltar</button>
+      <button class="btn btn-next" id="btnNext" onclick="next()" disabled>Próxima →</button>
+    </div>
+
+    <div class="result" id="result">
+      <div class="result-icon" id="resultIcon"></div>
+      <div class="result-title" id="resultTitle"></div>
+      <div class="result-score" id="resultScore"></div>
+      <div class="result-text" id="resultText"></div>
+      <button class="btn btn-restart" onclick="restart()">Refazer diagnóstico</button>
+    </div>
+  </div>
+
+<script>
+const questions = [
+  {
+    q: "Quando alguém visita seu perfil pela primeira vez, o que normalmente acontece?",
+    opts: [
+      "Não entende claramente o que eu faço.",
+      "Entende um pouco, mas fica confuso.",
+      "Entende o que faço.",
+      "Entende o que faço e para quem faço.",
+      "Entende rapidamente o que faço e o valor que entrego."
+    ]
+  },
+  {
+    q: "Hoje, sua comunicação está direcionada para:",
+    opts: [
+      "Qualquer pessoa.",
+      "Vários públicos diferentes.",
+      "Um público principal, mas ainda com algumas dúvidas.",
+      "Um público bem definido.",
+      "Um público extremamente específico e estratégico."
+    ]
+  },
+  {
+    q: "O quanto você se considera diferente dos concorrentes?",
+    opts: [
+      "Não consigo identificar um diferencial.",
+      "Tenho diferenciais, mas raramente comunico.",
+      "Tenho alguns diferenciais claros.",
+      "Meu público percebe meus diferenciais.",
+      "Sou reconhecido por uma proposta única."
+    ]
+  },
+  {
+    q: "Com que frequência você produz conteúdo que reforça sua autoridade?",
+    opts: [
+      "Nunca.",
+      "Menos de uma vez por semana.",
+      "De 1 a 3 vezes por semana.",
+      "De 4 a 6 vezes por semana.",
+      "Todos os dias com estratégia."
+    ]
+  },
+  {
+    q: "Qual destas situações melhor descreve sua presença digital?",
+    opts: [
+      "Meu perfil parece amador.",
+      "Tenho presença digital, mas sem consistência.",
+      "Meu perfil transmite profissionalismo.",
+      "Meu perfil transmite autoridade.",
+      "Meu perfil transmite autoridade e gera oportunidades constantemente."
+    ]
+  },
+  {
+    q: "Como as pessoas costumam chegar até você?",
+    opts: [
+      "Não chegam.",
+      "Apenas por indicação.",
+      "Por indicação e redes sociais.",
+      "Frequentemente pelas redes sociais.",
+      "Chegam regularmente por causa do meu posicionamento e conteúdo."
+    ]
+  },
+  {
+    q: "Qual destas frases melhor representa seu momento atual?",
+    opts: [
+      "Ainda estou tentando entender como me posicionar.",
+      "Sei o que faço, mas tenho dificuldade em comunicar.",
+      "Minha comunicação funciona às vezes.",
+      "Tenho clareza e atraio oportunidades regularmente.",
+      "Sou percebido como referência e quero escalar minha influência."
+    ]
+  }
+];
+
+const results = [
+  {
+    min: 7, max: 13,
+    icon: "🔴",
+    title: "Posicionamento Invisível",
+    text: "Você ainda não construiu uma mensagem clara para o mercado. Seu principal desafio é gerar clareza e reconhecimento."
+  },
+  {
+    min: 14, max: 20,
+    icon: "🟠",
+    title: "Posicionamento em Construção",
+    text: "Você já possui alguns elementos importantes, mas ainda existem inconsistências na comunicação e na percepção de valor."
+  },
+  {
+    min: 21, max: 27,
+    icon: "🟡",
+    title: "Autoridade Emergente",
+    text: "Seu mercado já começa a reconhecer seu valor. O foco agora é fortalecer diferenciação e consistência."
+  },
+  {
+    min: 28, max: 35,
+    icon: "🟢",
+    title: "Posicionamento Forte",
+    text: "Você já possui clareza, autoridade e reconhecimento. Seu próximo passo é escalar sua influência e ampliar seus resultados."
+  }
+];
+
+let current = 0;
+const answers = new Array(questions.length).fill(null);
+
+function render() {
+  const quiz = document.getElementById('quiz');
+  quiz.innerHTML = questions.map((q, i) => `
+    <div class="question ${i === current ? 'active' : ''}" data-q="${i}">
+      <div class="question-number">PERGUNTA ${i + 1} DE ${questions.length}</div>
+      <div class="question-text">${q.q}</div>
+      <div class="options">
+        ${q.opts.map((opt, j) => `
+          <button class="option ${answers[i] === j + 1 ? 'selected' : ''}" onclick="select(${i}, ${j + 1})">
+            ${String.fromCharCode(65 + j)}) ${opt}
+          </button>
+        `).join('')}
+      </div>
+    </div>
+  `).join('');
+  updateUI();
+}
+
+function select(qIdx, val) {
+  answers[qIdx] = val;
+  render();
+}
+
+function updateUI() {
+  const progress = ((current + 1) / questions.length) * 100;
+  document.getElementById('progressFill').style.width = progress + '%';
+  document.getElementById('btnPrev').disabled = current === 0;
+  const nextBtn = document.getElementById('btnNext');
+  nextBtn.disabled = answers[current] === null;
+  nextBtn.textContent = current === questions.length - 1 ? 'Ver resultado →' : 'Próxima →';
+}
+
+function next() {
+  if (answers[current] === null) return;
+  if (current < questions.length - 1) {
+    current++;
+    render();
+  } else {
+    showResult();
+  }
+}
+
+function prev() {
+  if (current > 0) {
+    current--;
+    render();
+  }
+}
+
+function showResult() {
+  const total = answers.reduce((sum, v) => sum + (v || 0), 0);
+  const r = results.find(x => total >= x.min && total <= x.max);
+  document.getElementById('quiz').style.display = 'none';
+  document.getElementById('nav').style.display = 'none';
+  document.querySelector('.progress-bar').style.display = 'none';
+  const resultEl = document.getElementById('result');
+  resultEl.classList.add('active');
+  document.getElementById('resultIcon').textContent = r.icon;
+  document.getElementById('resultTitle').textContent = r.title;
+  document.getElementById('resultScore').textContent = `Sua pontuação: ${total} de 35`;
+  document.getElementById('resultText').textContent = r.text;
+}
+
+function restart() {
+  current = 0;
+  for (let i = 0; i < answers.length; i++) answers[i] = null;
+  document.getElementById('quiz').style.display = 'block';
+  document.getElementById('nav').style.display = 'flex';
+  document.querySelector('.progress-bar').style.display = 'block';
+  document.getElementById('result').classList.remove('active');
+  render();
+}
+
+render();
+</script>
+</body>
+</html>
